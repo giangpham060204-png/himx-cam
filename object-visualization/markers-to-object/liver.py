@@ -66,7 +66,7 @@ def _thin(points, minimum):
     return kept
 
 
-def markers(spacing=6.5, jitter=1.5, minimum=5.5, seed=5):
+def markers(spacing=8.0, jitter=2.0, minimum=6.5, seed=5):
     """Markers on the visible top surface, on a jittered grid."""
     rng = np.random.default_rng(seed)
     x0, x1, y0, y1 = BOUNDS

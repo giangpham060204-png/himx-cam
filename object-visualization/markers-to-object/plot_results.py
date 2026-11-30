@@ -41,6 +41,9 @@ def main():
     points = np.asarray([entry["true_xyz"] for entry in measured["points"]
                          if "true_xyz" in entry], float)
 
+    low = points.min(axis=0) - 5.0
+    high = points.max(axis=0) + 5.0
+    spans = np.maximum(high - low, 1.0)
     figure = plt.figure(figsize=(10, 8.5))
     for index, name in enumerate(ORDER, start=1):
         axis = figure.add_subplot(2, 2, index, projection="3d")
@@ -49,10 +52,10 @@ def main():
             triangles, facecolor=COLOURS[name], edgecolor="none", alpha=0.65))
         axis.scatter(points[:, 0], points[:, 1], points[:, 2],
                      s=5, c="black", depthshade=False)
-        axis.set_xlim(-65, 60)
-        axis.set_ylim(-45, 40)
-        axis.set_zlim(-6, 38)
-        axis.set_box_aspect((1.25, 0.85, 0.4))
+        axis.set_xlim(low[0], high[0])
+        axis.set_ylim(low[1], high[1])
+        axis.set_zlim(low[2], high[2])
+        axis.set_box_aspect(tuple(spans))
         axis.set_xlabel("x (mm)", fontsize=7)
         axis.set_ylabel("y (mm)", fontsize=7)
         axis.set_zlabel("z (mm)", fontsize=7)
@@ -68,7 +71,7 @@ def main():
 
     figure.suptitle(
         f"Markers to object: the same {metrics['markers']} markers on a "
-        "mock liver, four surfaces\n"
+        f"{metrics['object']}, four surfaces\n"
         f"single-view (x, y) error: "
         f"{metrics['single_view_mm']['mean']:.2f} mm mean / "
         f"{metrics['single_view_mm']['max']:.2f} mm max",
@@ -98,9 +101,14 @@ def _crop_white(image, margin=20):
 
 
 def slicer_montage(metrics):
-    """2 x 2 of the real Slicer 3D views, with each surface's error."""
+    """The Slicer 3D views side by side, with the ground truth if available."""
+    names = []
+    if (OUT / "view-real.png").exists():
+        names.append("real")
+    names.extend(ORDER)
+
     images = {}
-    for name in ORDER:
+    for name in names:
         path = OUT / f"view-{name}.png"
         if not path.exists():
             raise SystemExit(f"missing {path}; run rebuild.py first")
@@ -108,8 +116,13 @@ def slicer_montage(metrics):
 
     height = max(image.shape[0] for image in images.values())
     width = max(image.shape[1] for image in images.values())
-    figure, axes = plt.subplots(2, 2, figsize=(12, 8))
-    for axis, name in zip(axes.flat, ORDER):
+    panels = names + ["summary"]
+    columns = 3 if len(panels) > 4 else 2
+    rows = (len(panels) + columns - 1) // columns
+    figure, axes = plt.subplots(rows, columns, figsize=(12, 4.0 * rows))
+    axes = np.atleast_2d(axes)
+    for index, name in enumerate(names):
+        axis = axes.flat[index]
         image = images[name]
         canvas = np.ones((height, width, image.shape[2]))
         top = (height - image.shape[0]) // 2
@@ -117,19 +130,45 @@ def slicer_montage(metrics):
         canvas[top:top + image.shape[0], left:left + image.shape[1]] = image
         axis.imshow(canvas)
         axis.axis("off")
+        if name == "real":
+            axis.set_title("real (ground truth)", fontsize=11)
+        else:
+            info = metrics["methods"][name]
+            axis.set_title(f"{name} — {info['mean_mm']:.2f} mm mean, "
+                           f"{info['max_mm']:.2f} mm max", fontsize=11)
+
+    summary = axes.flat[len(names)]
+    summary.axis("off")
+    lines = [
+        f"object: {metrics['object']}",
+        f"markers: {metrics['markers']}",
+        f"plate residual: {metrics['plate_residual_mm']['mean']:.3f} mm",
+        "single-view (x, y): "
+        f"{metrics['single_view_mm']['mean']:.2f} / "
+        f"{metrics['single_view_mm']['max']:.2f} mm",
+        "",
+        "distance to the visible surface",
+        "(mean / max mm, cover):",
+    ]
+    for name in ORDER:
         info = metrics["methods"][name]
-        axis.set_title(f"{name} — {info['mean_mm']:.2f} mm mean, "
-                       f"{info['max_mm']:.2f} mm max", fontsize=11)
+        lines.append(f"  {name:<6} {info['mean_mm']:6.2f} / {info['max_mm']:5.2f}"
+                     f"  {info['coverage'] * 100:3.0f}%")
+    summary.text(0.02, 0.95, "\n".join(lines), va="top", ha="left",
+                 family="monospace", fontsize=9)
+
+    for axis in axes.flat[len(names) + 1:]:
+        axis.axis("off")
 
     figure.suptitle(
-        f"Slicer 3D view: the same {metrics['markers']} markers on a mock "
-        "liver, four surfaces\n"
+        f"Slicer 3D view: the same {metrics['markers']} markers on a "
+        f"{metrics['object']}, four surfaces\n"
         f"single-view (x, y) error: "
         f"{metrics['single_view_mm']['mean']:.2f} mm mean / "
         f"{metrics['single_view_mm']['max']:.2f} mm max",
         fontsize=12,
     )
-    figure.tight_layout(rect=(0, 0, 1, 0.92))
+    figure.tight_layout(rect=(0, 0, 1, 0.93))
     path = OUT / "slicer-3d.png"
     figure.savefig(path, dpi=150)
     print(f"slicer montage: {path}")

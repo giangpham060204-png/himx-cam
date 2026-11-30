@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$(cd ../.. && pwd)"
 SLICER="${SLICER:-$HOME/Downloads/Slicer-5.12.3-linux-amd64/Slicer}"
+rm -rf out
 
 "$ROOT/.venv/bin/python" make_scene.py
 "$ROOT/.venv/bin/python" find_markers.py

@@ -35,7 +35,7 @@ DISPLAY=:100 ~/Downloads/Slicer-5.12.3-linux-amd64/Slicer --no-splash \
 
 | File | Xem bằng | Nội dung |
 |---|---|---|
-| `out/scene.png` | ảnh | ảnh đầu vào: 4 ô vuông trắng = plate, 73 nốt tròn = marker trên liver |
+| `out/scene.png` | ảnh | ảnh đầu vào: 4 ô vuông trắng = plate, 52 nốt tròn = marker trên liver |
 | `out/truth.json` | editor / `python -m json.tool` | toạ độ 3D thật của từng marker + pixel thật |
 | `out/measured.json` | editor | pixel detect được, `(x,y)` map ra từ plate, và toạ độ thật để so |
 | `out/summary.txt` | `cat` | bảng kết quả dạng chữ |
@@ -88,7 +88,7 @@ Vì sao **flat**: để có mốc. Không có nó, người xem dễ tưởng hu
 là "gần đúng"; có nó thì thấy rõ một view đơn thuần sai bằng đúng chiều cao
 vật thể.
 
-## 4b. Chi tiết bốn thuật toán
+## 5. Chi tiết bốn thuật toán
 
 ### `flat` — Delaunay 2D trên mặt phẳng plate
 
@@ -163,7 +163,7 @@ Poisson reconstruction (Open3D/MeshLab) cho mặt đẹp hơn, nhưng không có
 trong VTK của Slicer và phải cài thêm. `hoppe` là phương pháp dựng mặt ẩn
 có sẵn, cùng ý tưởng: ước lượng pháp tuyến rồi lấy mức 0.
 
-## 5. Từng con số
+## 6. Từng con số
 
 - **plate homography residual** — map 4 ô vuông plate sang mm rồi so ngược
   lại. 0.000 mm vì 4 điểm khớp chính xác. Nếu số này lớn, ảnh và file plate
@@ -175,6 +175,9 @@ có sẵn, cùng ý tưởng: ước lượng pháp tuyến rồi lấy mức 0.
   cách tới mesh, lấy trung bình. Đơn vị mm.
 - **max |d|** — điểm tệ nhất trong 400 điểm đó. Thường rơi vào notch (hull)
   hoặc mép lỗ (alpha).
+- **cover** — tỉ lệ 400 điểm thật nằm trong 1 mm của mesh. Cần số này vì
+  khoảng cách thôi thì "tha" cho mặt bị rách: điểm gần mép lỗ vẫn có mesh
+  ở gần. `hoppe` chỉ 71%, không phải 100%.
 - **verts / tris** — số đỉnh và tam giác. `hull` ít đỉnh vì chỉ điểm trên
   bao lồi còn lại; `hoppe` nhiều vì nó lấy mẫu lại trên lưới.
 
@@ -182,13 +185,13 @@ có sẵn, cùng ý tưởng: ước lượng pháp tuyến rồi lấy mức 0.
 marker, nên đo ở đó luôn ra 0. Phải đo ở giữa các marker mới biết phương
 pháp có bịa hay không.
 
-## 6. Đọc kết quả hiện tại
+## 7. Đọc kết quả hiện tại
 
 ```
-single-view (x, y): 1.12 mm mean, 2.46 mm max
-hull   1.79 mm mean,  8.62 mm max
-alpha  1.13 mm mean, 13.64 mm max
-hoppe  0.79 mm mean,  7.17 mm max
+single-view (x, y): 1.09 mm mean, 2.21 mm max
+hull   1.79 mm mean,  8.31 mm max
+alpha  1.15 mm mean,  8.93 mm max
+hoppe  0.81 mm mean,  8.21 mm max
 flat  21.18 mm mean, 33.97 mm max
 ```
 
@@ -198,7 +201,7 @@ flat  21.18 mm mean, 33.97 mm max
 - `hoppe` mean thấp nhất, hình xấu nhất: bám điểm rất sát, gấp nếp ở chỗ
   trống, và đóng đáy. **Mean thấp không có nghĩa là shape tốt.**
 
-## 7. Tự kiểm tra
+## 8. Tự kiểm tra
 
 - Đổi mật độ marker trong `liver.py` (`markers(spacing=..., minimum=...)`),
   chạy lại, xem `alpha` và `hoppe` đổi thế nào.
@@ -206,7 +209,36 @@ flat  21.18 mm mean, 33.97 mm max
   trong `METHODS` của `rebuild.py`. Bảng và ảnh tự cập nhật.
 - Đổi vật: sửa `liver.py` (hàm `inside`/`height`). Mọi thứ khác giữ nguyên.
 
-## 8. Giới hạn
+## 9. Gan thật (BodyParts3D)
+
+Chạy:
+
+```bash
+object-visualization/markers-to-object/run_real.sh
+```
+
+Nó thay mock bằng bề mặt gan thật: bảy phân thuỳ Couinaud của **BodyParts3D
+4.0** (DBCLS, CC BY 4.0 — xem `assets/ASSETS.md`), gộp lại, đặt mặt hoành
+lên trên, thu về 110 mm bề ngang, rồi `mesh_prep.py` chiếu tia từ trên
+xuống để lấy bề mặt nhìn thấy và đặt 83 marker.
+
+| Bước | Số |
+|---|---|
+| footprint / chiều cao | 5.382 mm² / 83,5 mm |
+| single-view (x, y) | 3,87 mm mean, 8,57 mm max |
+| `hull` | 2,26 mm mean, 14,20 mm max, 52% cover |
+| `alpha` | 1,19 mm mean, 9,35 mm max, 67% cover |
+| `hoppe` | 0,89 mm mean, 7,64 mm max, 71% cover |
+| `flat` | 48,26 mm mean, 83,53 mm max, 0% cover |
+
+Đọc: gan thật cao 83,5 mm (mock chỉ 34), nên `flat` và lỗi một-view tăng
+theo; rốn gan là một khe sâu nên `hull` bắc cầu tới 14 mm; `hoppe` bám điểm
+nhưng gấp nếp trong khe, nơi marker thưa.
+
+Mesh load vào Slicer như mọi model (kéo file `.obj`/`.vtp` vào cửa sổ). Đã
+kiểm tra trên máy này: 62.669 đỉnh, 114.234 mặt.
+
+## 10. Giới hạn
 
 - Liver là **mock** (hai ellipse + rãnh), không phải giải phẫu.
 - Scene tổng hợp; camera là pinhole lý tưởng.

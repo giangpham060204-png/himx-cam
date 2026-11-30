@@ -57,10 +57,43 @@ supports.
 A Vietnamese walk-through — what to open, what each number means, and why
 there are four methods — is in `HUONG-DAN.md`.
 
+## Real liver (BodyParts3D)
+
+`run_real.sh` swaps the mock for a real liver surface. The mesh is the seven
+Couinaud segments of **BodyParts3D 4.0** (DBCLS, CC BY 4.0 — see
+`assets/ASSETS.md`), merged, posed with the diaphragmatic surface up, scaled
+to 110 mm wide and placed on `z = 0`. `mesh_prep.py` casts one ray per
+millimetre from above, samples 83 markers on the visible surface and writes
+`out/real-liver.vtp` for the ground-truth panel.
+
+| Step | Number |
+|---|---|
+| markers | 83, on a 5,382 mm² footprint, 83.5 mm tall |
+| single-view `(x, y)` error | 3.87 mm mean, 8.57 mm max |
+| `hull` vs the true liver | 2.26 mm mean, 14.20 mm max, 52% covered |
+| `alpha` vs the true liver | 1.19 mm mean, 9.35 mm max, 67% covered |
+| `hoppe` vs the true liver | 0.89 mm mean, 7.64 mm max, 71% covered |
+| plate plane vs the true liver | 48.26 mm mean, 83.53 mm max, 0% covered |
+
+The numbers move for real reasons: the liver is 83.5 mm tall (the mock is 34),
+so the single-view error and `flat` grow; the porta hepatis is a deep cleft,
+so `hull` bridges 14 mm; `hoppe` reaches the points but folds inside the
+cleft, where the markers are sparse.
+
+`cover` is the fraction of the 400 truth points within 1 mm of the mesh. It
+is there because a distance measure flatters a torn surface: a point near a
+hole still has a mesh edge close by. `hoppe` scores 71%, not 100%, and the
+picture shows why.
+
+The mesh loads in Slicer like any model (`File → Add Data`, or drag the
+`.obj`/`.vtp` in). That was checked on this install: 62,669 vertices,
+114,234 faces.
+
 ## Running
 
 ```bash
-object-visualization/markers-to-object/run_demo.sh
+object-visualization/markers-to-object/run_demo.sh     # procedural mock
+object-visualization/markers-to-object/run_real.sh     # real BodyParts3D liver
 ```
 
 or step by step:
@@ -76,16 +109,16 @@ Outputs land in `out/` (git-ignored).
 
 ## What the demo measured
 
-Mock liver, 73 markers about 6 mm apart, camera 500 mm above the plate:
+Mock liver, 52 markers about 8 mm apart, camera 500 mm above the plate:
 
 | Step | Number |
 |---|---|
 | plate homography residual | 0.000 mm |
-| single-view `(x, y)` error | 1.12 mm mean, 2.46 mm max |
-| `hull` vs the true liver | 1.79 mm mean, 8.62 mm max |
-| `alpha` vs the true liver | 1.13 mm mean, 13.64 mm max |
-| `hoppe` vs the true liver | 0.79 mm mean, 7.17 mm max |
-| plate plane vs the true liver | 21.18 mm mean, 33.97 mm max |
+| single-view `(x, y)` error | 1.09 mm mean, 2.21 mm max |
+| `hull` vs the true liver | 1.79 mm mean, 8.31 mm max |
+| `alpha` vs the true liver | 1.15 mm mean, 8.93 mm max |
+| `hoppe` vs the true liver | 0.81 mm mean, 8.21 mm max |
+| plate plane vs the true liver | 21.15 mm mean, 33.97 mm max |
 
 The last row is the point: one camera view, with the plate mapping alone,
 supports a plane whose error is the object's height. The three methods only

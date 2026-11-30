@@ -30,6 +30,7 @@ sys.path.insert(0, str(HERE))
 import liver  # noqa: E402
 
 COLOURS = {
+    "real": (0.62, 0.42, 0.36),
     "hull": (0.30, 0.45, 0.69),
     "alpha": (0.87, 0.52, 0.32),
     "hoppe": (0.33, 0.66, 0.41),
@@ -127,8 +128,10 @@ def write_stl(poly, path):
 def distances(poly, samples):
     probe = vtk.vtkImplicitPolyDataDistance()
     probe.SetInput(poly)
-    values = [abs(float(probe.EvaluateFunction(*point))) for point in samples]
-    return float(np.mean(values)), float(np.max(values))
+    values = np.asarray([abs(float(probe.EvaluateFunction(*point)))
+                         for point in samples])
+    coverage = float(np.mean(values <= 1.0))
+    return float(np.mean(values)), float(np.max(values)), coverage
 
 
 def _hide_decorations(renderer):
@@ -166,7 +169,7 @@ def _capture(window, path):
     writer.Write()
 
 
-def slicer_views():
+def slicer_views(truth):
     """One Slicer 3D view per surface, saved for the montage."""
     import slicer  # noqa: PLC0415 - only exists inside Slicer
 
@@ -183,14 +186,24 @@ def slicer_views():
     renderer.SetBackground(0.97, 0.97, 0.97)
     renderer.SetBackground2(0.97, 0.97, 0.97)
     renderer.SetGradientBackground(False)
+    entries = []
+    real_path = OUT / "real-liver.vtp"
+    if real_path.exists() and truth.get("mesh"):
+        entries.append(("real", real_path, False))
+    else:
+        stale = OUT / "view-real.png"
+        if stale.exists():
+            stale.unlink()
+    entries.extend((name, OUT / f"{name}.stl", True) for name in ORDER)
+
     paths = []
-    for name in ORDER:
+    for name, model_path, edges in entries:
         slicer.mrmlScene.Clear()
-        model = slicer.util.loadModel(str(OUT / f"{name}.stl"))
+        model = slicer.util.loadModel(str(model_path))
         model.SetName(name)
         display = model.GetDisplayNode()
         display.SetColor(*COLOURS[name])
-        display.SetEdgeVisibility(True)
+        display.SetEdgeVisibility(edges)
         display.SetEdgeColor(0.25, 0.25, 0.25)
         display.SetLighting(True)
 
@@ -226,9 +239,15 @@ def main():
 
     lateral = np.linalg.norm(plate_xy - truth[:, :2], axis=1)
 
+    truth_doc = {}
+    truth_path = OUT / "truth.json"
+    if truth_path.exists():
+        truth_doc = json.loads(truth_path.read_text(encoding="utf-8"))
+    object_name = truth_doc.get("object_name", "mock liver")
+
     lines = [
         "markers-to-object: reconstruction summary",
-        "object: mock liver (two lobes, a notch, a fissure)",
+        f"object: {object_name}",
         f"markers: {len(truth)} with a true position",
         f"plate homography residual: "
         f"{measured['plate_residual_mm']['mean']:.3f} mm mean, "
@@ -236,33 +255,41 @@ def main():
         f"single-view (x, y) error: {lateral.mean():.2f} mm mean, "
         f"{lateral.max():.2f} mm max",
         "",
-        f"{'method':<8}{'verts':>8}{'tris':>8}{'mean|d|':>10}{'max|d|':>10}",
-        "-" * 44,
+        f"{'method':<8}{'verts':>8}{'tris':>8}{'mean|d|':>10}{'max|d|':>10}"
+        f"{'cover':>8}",
+        "-" * 52,
     ]
 
-    samples = liver.surface_samples()
+    if truth_doc.get("surface_samples"):
+        samples = np.asarray(truth_doc["surface_samples"], float)
+    else:
+        samples = liver.surface_samples()
     metrics = {}
     for name, method in (("hull", hull), ("alpha", alpha), ("hoppe", hoppe)):
         poly = method(truth)
         write_stl(poly, OUT / f"{name}.stl")
-        mean, maximum = distances(poly, samples)
+        mean, maximum, coverage = distances(poly, samples)
         metrics[name] = {"verts": poly.GetNumberOfPoints(),
                          "tris": poly.GetNumberOfPolys(),
-                         "mean_mm": mean, "max_mm": maximum}
+                         "mean_mm": mean, "max_mm": maximum,
+                         "coverage": coverage}
         lines.append(f"{name:<8}{poly.GetNumberOfPoints():>8}"
-                     f"{poly.GetNumberOfPolys():>8}{mean:>10.2f}{maximum:>10.2f}")
+                     f"{poly.GetNumberOfPolys():>8}{mean:>10.2f}"
+                     f"{maximum:>10.2f}{coverage * 100:>7.0f}%")
 
     sheet = flat(plate_xy)
     write_stl(sheet, OUT / "flat.stl")
-    mean, maximum = distances(sheet, samples)
+    mean, maximum, coverage = distances(sheet, samples)
     metrics["flat"] = {"verts": sheet.GetNumberOfPoints(),
                        "tris": sheet.GetNumberOfPolys(),
-                       "mean_mm": mean, "max_mm": maximum}
+                       "mean_mm": mean, "max_mm": maximum,
+                       "coverage": coverage}
     lines.append(f"{'flat':<8}{sheet.GetNumberOfPoints():>8}"
-                 f"{sheet.GetNumberOfPolys():>8}{mean:>10.2f}{maximum:>10.2f}")
+                 f"{sheet.GetNumberOfPolys():>8}{mean:>10.2f}"
+                 f"{maximum:>10.2f}{coverage * 100:>7.0f}%")
 
     (OUT / "metrics.json").write_text(json.dumps({
-        "object": "mock liver",
+        "object": object_name,
         "markers": int(len(truth)),
         "plate_residual_mm": measured["plate_residual_mm"],
         "single_view_mm": {"mean": float(lateral.mean()),
@@ -273,9 +300,9 @@ def main():
     lines.extend([
         "",
         "mean|d| and max|d| are the distance from 400 points on the true liver",
-        "surface to the mesh, in millimetres. Lower is better. The markers",
-        "themselves are not used as samples: a mesh that passes through them",
-        "says nothing about the surface between them.",
+        "surface to the mesh, in millimetres. Lower is better. cover is the",
+        "fraction of those points within 1 mm of the mesh: a torn surface can",
+        "still have a low distance near its tear edges, and cover shows it.",
         "",
         "flat is what one camera view supports: the plate plane, with the",
         "markers' heights still unknown.",
@@ -284,7 +311,7 @@ def main():
     (OUT / "summary.txt").write_text(summary, encoding="utf-8")
     print(summary)
 
-    paths = slicer_views()
+    paths = slicer_views(truth_doc)
     print("slicer views: " + ", ".join(str(path) for path in paths))
 
 
