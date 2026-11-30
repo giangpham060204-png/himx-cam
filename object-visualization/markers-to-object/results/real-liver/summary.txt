@@ -1,0 +1,20 @@
+markers-to-object: reconstruction summary
+object: BodyParts3D liver
+markers: 83 with a true position
+plate homography residual: 0.000 mm mean, 0.000 mm max
+single-view (x, y) error: 3.87 mm mean, 8.57 mm max
+
+method     verts    tris   mean|d|    max|d|   cover
+----------------------------------------------------
+hull          54     104      2.26     14.20     52%
+alpha         81     257      1.19      9.35     67%
+hoppe       5561   10742      0.89      7.64     71%
+flat          83     144     48.26     83.53      0%
+
+mean|d| and max|d| are the distance from 400 points on the true liver
+surface to the mesh, in millimetres. Lower is better. cover is the
+fraction of those points within 1 mm of the mesh: a torn surface can
+still have a low distance near its tear edges, and cover shows it.
+
+flat is what one camera view supports: the plate plane, with the
+markers' heights still unknown.

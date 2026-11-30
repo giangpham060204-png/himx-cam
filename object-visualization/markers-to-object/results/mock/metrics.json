@@ -1,0 +1,42 @@
+{
+  "object": "mock liver",
+  "markers": 52,
+  "plate_residual_mm": {
+    "mean": 1.023490726664795e-10,
+    "max": 2.1356026697699393e-10
+  },
+  "single_view_mm": {
+    "mean": 1.0861855603661352,
+    "max": 2.2132530911345656
+  },
+  "methods": {
+    "hull": {
+      "verts": 40,
+      "tris": 76,
+      "mean_mm": 1.78684501630476,
+      "max_mm": 8.312579315007243,
+      "coverage": 0.5325
+    },
+    "alpha": {
+      "verts": 52,
+      "tris": 165,
+      "mean_mm": 1.1475534162791434,
+      "max_mm": 8.926072044913088,
+      "coverage": 0.6
+    },
+    "hoppe": {
+      "verts": 2284,
+      "tris": 4394,
+      "mean_mm": 0.810084006434217,
+      "max_mm": 8.214507651174785,
+      "coverage": 0.74
+    },
+    "flat": {
+      "verts": 52,
+      "tris": 86,
+      "mean_mm": 21.1471902279337,
+      "max_mm": 33.968087595524864,
+      "coverage": 0.0
+    }
+  }
+}

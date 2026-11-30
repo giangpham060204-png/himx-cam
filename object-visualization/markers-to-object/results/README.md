@@ -1,0 +1,55 @@
+# Saved results
+
+Two runs, both produced on 2026-11-30 from the code at this commit. They are
+deterministic: running `run_demo.sh` or `run_real.sh` again gives the same
+numbers and the same meshes.
+
+| Folder | Object | Markers |
+|---|---|---|
+| `mock/` | procedural mock liver (`liver.py`) | 52 |
+| `real-liver/` | BodyParts3D 4.0 liver, seven Couinaud segments merged | 83 |
+
+## Files in each folder
+
+| File | What it is |
+|---|---|
+| `slicer-3d.png` | the picture for the client: real/ground truth plus the four surfaces, each from a real Slicer 3D view |
+| `comparison.png` | the same four surfaces drawn with matplotlib |
+| `scene.png` | the input image: four plate squares, round markers |
+| `summary.txt` | the table, as text |
+| `metrics.json` | the same numbers, machine-readable |
+| `truth.json` | the markers' true 3D positions and the truth samples used for scoring |
+| `measured.json` | detected pixels, the plate homography result and the lateral error |
+| `*.stl` | the four meshes (`hull`, `alpha`, `hoppe`, `flat`) |
+
+## Mock liver
+
+```
+plate homography residual   0.000 mm
+single-view (x, y)          1.09 mm mean, 2.21 mm max
+hull                        1.79 mm mean,  8.31 mm max, 53% cover
+alpha                       1.15 mm mean,  8.93 mm max, 60% cover
+hoppe                       0.81 mm mean,  8.21 mm max, 74% cover
+flat                       21.15 mm mean, 33.97 mm max,  0% cover
+```
+
+## Real liver (BodyParts3D)
+
+Posed with the diaphragmatic surface up, scaled to 110 mm wide, 83.5 mm tall,
+5,382 mm² footprint.
+
+```
+plate homography residual   0.000 mm
+single-view (x, y)          3.87 mm mean, 8.57 mm max
+hull                        2.26 mm mean, 14.20 mm max, 52% cover
+alpha                       1.19 mm mean,  9.35 mm max, 67% cover
+hoppe                       0.89 mm mean,  7.64 mm max, 71% cover
+flat                       48.26 mm mean, 83.53 mm max,  0% cover
+```
+
+`cover` is the fraction of the 400 truth points within 1 mm of the mesh. The
+distance alone flatters a torn surface: a point near a hole still has a mesh
+edge close by.
+
+The posed ground-truth mesh (`out/real-liver.vtp`, ~4 MB) is not copied here;
+`mesh_prep.py` regenerates it from `assets/liver-bodyparts3d.obj`.

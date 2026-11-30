@@ -1,0 +1,42 @@
+{
+  "object": "BodyParts3D liver",
+  "markers": 83,
+  "plate_residual_mm": {
+    "mean": 1.023490726664795e-10,
+    "max": 2.1356026697699393e-10
+  },
+  "single_view_mm": {
+    "mean": 3.872746142316353,
+    "max": 8.566257732257766
+  },
+  "methods": {
+    "hull": {
+      "verts": 54,
+      "tris": 104,
+      "mean_mm": 2.2580003712202665,
+      "max_mm": 14.195817400953313,
+      "coverage": 0.52
+    },
+    "alpha": {
+      "verts": 81,
+      "tris": 257,
+      "mean_mm": 1.1945789448018922,
+      "max_mm": 9.34727866420123,
+      "coverage": 0.6725
+    },
+    "hoppe": {
+      "verts": 5561,
+      "tris": 10742,
+      "mean_mm": 0.8866043168313057,
+      "max_mm": 7.640479630260413,
+      "coverage": 0.7125
+    },
+    "flat": {
+      "verts": 83,
+      "tris": 144,
+      "mean_mm": 48.25687076367967,
+      "max_mm": 83.53244339338994,
+      "coverage": 0.0
+    }
+  }
+}
