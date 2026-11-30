@@ -107,6 +107,26 @@ def main():
     window = view.renderWindow()
     renderer = window.GetRenderers().GetFirstRenderer()
 
+    # One framing for every panel: the union of the markers and the real
+    # liver, so a cap and the organ are drawn at the same scale and angle.
+    real_path = HERE / "out" / "real-liver.vtp"
+    lows, highs = [], []
+    for input_path in INPUTS.values():
+        doc = json.loads(input_path.read_text(encoding="utf-8"))
+        points = np.asarray([item["xyz"] for item in doc["object"]], float)
+        lows.append(points.min(axis=0))
+        highs.append(points.max(axis=0))
+    if real_path.exists():
+        probe = vtk.vtkXMLPolyDataReader()
+        probe.SetFileName(str(real_path))
+        probe.Update()
+        bounds = probe.GetOutput().GetBounds()
+        lows.append(np.array([bounds[0], bounds[2], bounds[4]]))
+        highs.append(np.array([bounds[1], bounds[3], bounds[5]]))
+    low = np.min(np.asarray(lows), axis=0) - 4.0
+    high = np.max(np.asarray(highs), axis=0) + 4.0
+    frame = (low[0], high[0], low[1], high[1], low[2], high[2])
+
     marker_actor = None
     for count, input_path in INPUTS.items():
         doc = json.loads(input_path.read_text(encoding="utf-8"))
@@ -139,10 +159,10 @@ def main():
 
             window.Render()
             hide_decorations(renderer)
-            renderer.ResetCamera()
+            renderer.ResetCamera(*frame)
             camera = view.cameraNode().GetCamera()
             camera.Azimuth(25.0)
-            camera.Elevation(28.0)
+            camera.Elevation(55.0)
             renderer.ResetCameraClippingRange()
             window.Render()
             hide_decorations(renderer)
@@ -150,6 +170,36 @@ def main():
             path = VIEWS / f"{count}-{method}.png"
             capture(window, path)
             print(f"view: {path}")
+
+    if real_path.exists():
+        if marker_actor is not None:
+            renderer.RemoveActor(marker_actor)
+            marker_actor = None
+        slicer.mrmlScene.Clear()
+        model = slicer.util.loadModel(str(real_path))
+        transform = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLTransformNode")
+        matrix = vtk.vtkMatrix4x4()
+        matrix.SetElement(0, 0, -1.0)
+        matrix.SetElement(1, 1, -1.0)
+        transform.SetMatrixTransformToParent(matrix)
+        model.SetAndObserveTransformNodeID(transform.GetID())
+        model.GetDisplayNode().SetColor(0.62, 0.42, 0.36)
+        real_markers = np.asarray(
+            [item["xyz"] for item in json.loads(
+                INPUTS[278].read_text(encoding="utf-8"))["object"]], float)
+        marker_actor = add_markers(renderer, real_markers)
+        window.Render()
+        hide_decorations(renderer)
+        renderer.ResetCamera(*frame)
+        camera = view.cameraNode().GetCamera()
+        camera.Azimuth(25.0)
+        camera.Elevation(55.0)
+        renderer.ResetCameraClippingRange()
+        window.Render()
+        hide_decorations(renderer)
+        path = VIEWS / "real.png"
+        capture(window, path)
+        print(f"view: {path}")
 
 
 if __name__ == "__main__":

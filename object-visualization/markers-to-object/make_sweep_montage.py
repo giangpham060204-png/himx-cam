@@ -20,7 +20,7 @@ import numpy as np  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 SWEEP = HERE / "results" / "sweep"
-REAL = HERE / "results" / "real-liver"
+REAL = HERE / "results" / "sweep"
 COUNTS = (70, 174, 278)
 METHOD = {"xy": "flat", "xyz": "alpha"}
 MODE_TITLE = {"xy": "(x, y) — z = 0", "xyz": "(x, y, z)"}
@@ -48,7 +48,7 @@ def main():
     summary = json.loads((SWEEP / "summary.json").read_text(encoding="utf-8"))
     by_count = {item["markers"]: item for item in summary["sets"]}
 
-    images = {"real": read(REAL / "views" / "view-real.png")}
+    images = {"real": read(REAL / "method-views" / "real.png")}
     for count in COUNTS:
         for mode in ("xy", "xyz"):
             images[(count, mode)] = read(

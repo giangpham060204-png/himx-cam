@@ -20,7 +20,7 @@ import numpy as np  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 SWEEP = HERE / "results" / "sweep"
-REAL = HERE / "results" / "real-liver" / "views" / "view-real.png"
+REAL = HERE / "results" / "sweep" / "method-views" / "real.png"
 COUNTS = (70, 174, 278)
 METHODS = ("hull", "alpha", "hoppe", "flat")
 

@@ -141,7 +141,7 @@ def main():
             renderer.ResetCamera()
             camera = view.cameraNode().GetCamera()
             camera.Azimuth(25.0)
-            camera.Elevation(80.0 if mode == "xy" else 28.0)
+            camera.Elevation(80.0 if mode == "xy" else 55.0)
             renderer.ResetCameraClippingRange()
             window.Render()
             hide_decorations(renderer)
