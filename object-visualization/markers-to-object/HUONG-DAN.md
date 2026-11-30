@@ -238,7 +238,30 @@ nhưng gấp nếp trong khe, nơi marker thưa.
 Mesh load vào Slicer như mọi model (kéo file `.obj`/`.vtp` vào cửa sổ). Đã
 kiểm tra trên máy này: 62.669 đỉnh, 114.234 mặt.
 
-## 10. Giới hạn
+## 10. Quét số marker (<100, >100, >200)
+
+`sweep.py` chạy bốn phương pháp trên cùng gan với 70, 174, 278 marker, mỗi
+bộ hai chế độ: `xyz` (điểm 3D thật) và `xy` (chỉ có vị trí trên mặt phẳng,
+z = 0). 400 điểm chấm là giống nhau ở mọi dòng.
+
+| marker | mode | hull | alpha | hoppe | flat |
+|---|---|---|---|---|---|
+| 70 (<100) | xyz | 2,69 / 48% | 1,69 / 57% | 1,16 / 57% | 49,85 / 0% |
+| 174 (>100) | xyz | 2,59 / 56% | 0,77 / 81% | 0,48 / 86% | 49,83 / 0% |
+| 278 (>200) | xyz | 2,54 / 64% | 0,42 / 90% | 0,35 / 94% | 49,83 / 0% |
+| bất kỳ | xy | degenerate | degenerate | 49,83 / 0% | 49,83 / 0% |
+
+Ô là `mean mm / cover`. Hai kết luận:
+
+- **Không có z thì phương pháp không quan trọng**: mọi mặt xẹp về mặt phẳng
+  plate, ~49,8 mm, 0% cover. Hull/alpha còn degenerate vì điểm đồng phẳng.
+- **Có z thì thêm điểm giúp alpha và hoppe, không giúp hull**: hull đứng ở
+  ~2,6 mm, cover chỉ 48 → 64%, vì rốn gan là chỗ lõm. Không có bao nhiêu
+  marker cũng biến bao lồi thành lõm được.
+
+Ảnh: `results/sweep/error-vs-count.png`.
+
+## 11. Giới hạn
 
 - Liver là **mock** (hai ellipse + rãnh), không phải giải phẫu.
 - Scene tổng hợp; camera là pinhole lý tưởng.

@@ -89,6 +89,31 @@ The mesh loads in Slicer like any model (`File → Add Data`, or drag the
 `.obj`/`.vtp` in). That was checked on this install: 62,669 vertices,
 114,234 faces.
 
+## Marker-count sweep
+
+`sweep.py` runs the four methods on the same liver with 70, 174 and 278
+markers, once with true 3D markers (`xyz`) and once with the plane position
+only (`xy`, z = 0). The 400 truth points are the same for every row.
+
+| markers | mode | hull | alpha | hoppe | flat |
+|---|---|---|---|---|---|
+| 70 (<100) | xyz | 2.69 / 48% | 1.69 / 57% | 1.16 / 57% | 49.85 / 0% |
+| 174 (>100) | xyz | 2.59 / 56% | 0.77 / 81% | 0.48 / 86% | 49.83 / 0% |
+| 278 (>200) | xyz | 2.54 / 64% | 0.42 / 90% | 0.35 / 94% | 49.83 / 0% |
+| any | xy | degenerate | degenerate | 49.83 / 0% | 49.83 / 0% |
+
+Cells are `mean mm / coverage`. Two findings:
+
+* **Without z, the method does not matter**: every surface collapses to the
+  plate plane, about 49.8 mm mean and 0% coverage. Hull and alpha are
+  degenerate because all the points are coplanar.
+* **With z, density helps alpha and hoppe, not hull**: hull stays near 2.6 mm
+  and its coverage only moves 48 → 64%, because the porta hepatis is a
+  concavity. No number of markers makes a convex hull concave.
+
+The plot is `results/sweep/error-vs-count.png`; the raw numbers are
+`results/sweep/summary.json` and `summary.md`.
+
 ## Running
 
 ```bash

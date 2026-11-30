@@ -1,0 +1,192 @@
+{
+  "object": "BodyParts3D liver",
+  "truth_samples": 400,
+  "sets": [
+    {
+      "label": "50",
+      "markers": 70,
+      "xyz": {
+        "hull": {
+          "status": "ok",
+          "verts": 49,
+          "tris": 94,
+          "mean_mm": 2.689919299513056,
+          "max_mm": 15.38772380376211,
+          "coverage": 0.4775
+        },
+        "alpha": {
+          "status": "ok",
+          "verts": 70,
+          "tris": 219,
+          "mean_mm": 1.6863952142758922,
+          "max_mm": 24.77937802704521,
+          "coverage": 0.5675
+        },
+        "hoppe": {
+          "status": "ok",
+          "verts": 5214,
+          "tris": 10186,
+          "mean_mm": 1.1634268951589481,
+          "max_mm": 7.703329146590684,
+          "coverage": 0.5725
+        },
+        "flat": {
+          "status": "ok",
+          "verts": 70,
+          "tris": 118,
+          "mean_mm": 49.847351385166114,
+          "max_mm": 83.50293129379357,
+          "coverage": 0.0
+        }
+      },
+      "xy": {
+        "hull": {
+          "status": "degenerate (coplanar points)"
+        },
+        "alpha": {
+          "status": "degenerate (coplanar points)"
+        },
+        "hoppe": {
+          "status": "ok",
+          "verts": 1656,
+          "tris": 3150,
+          "mean_mm": 49.82992649931544,
+          "max_mm": 83.50293129379357,
+          "coverage": 0.0
+        },
+        "flat": {
+          "status": "ok",
+          "verts": 70,
+          "tris": 118,
+          "mean_mm": 49.847351385166114,
+          "max_mm": 83.50293129379357,
+          "coverage": 0.0
+        }
+      }
+    },
+    {
+      "label": "150",
+      "markers": 174,
+      "xyz": {
+        "hull": {
+          "status": "ok",
+          "verts": 103,
+          "tris": 202,
+          "mean_mm": 2.5918440280579627,
+          "max_mm": 16.444909544870217,
+          "coverage": 0.565
+        },
+        "alpha": {
+          "status": "ok",
+          "verts": 170,
+          "tris": 664,
+          "mean_mm": 0.7725575955078035,
+          "max_mm": 12.032382714895057,
+          "coverage": 0.8125
+        },
+        "hoppe": {
+          "status": "ok",
+          "verts": 12225,
+          "tris": 23881,
+          "mean_mm": 0.4792700879990456,
+          "max_mm": 3.437585243152326,
+          "coverage": 0.865
+        },
+        "flat": {
+          "status": "ok",
+          "verts": 174,
+          "tris": 316,
+          "mean_mm": 49.83337117009612,
+          "max_mm": 83.50293129379357,
+          "coverage": 0.0
+        }
+      },
+      "xy": {
+        "hull": {
+          "status": "degenerate (coplanar points)"
+        },
+        "alpha": {
+          "status": "degenerate (coplanar points)"
+        },
+        "hoppe": {
+          "status": "ok",
+          "verts": 3960,
+          "tris": 7668,
+          "mean_mm": 49.82915115460131,
+          "max_mm": 83.50293129379357,
+          "coverage": 0.0
+        },
+        "flat": {
+          "status": "ok",
+          "verts": 174,
+          "tris": 316,
+          "mean_mm": 49.83337117009612,
+          "max_mm": 83.50293129379357,
+          "coverage": 0.0
+        }
+      }
+    },
+    {
+      "label": "250",
+      "markers": 278,
+      "xyz": {
+        "hull": {
+          "status": "ok",
+          "verts": 155,
+          "tris": 306,
+          "mean_mm": 2.541269727141424,
+          "max_mm": 16.246835573930472,
+          "coverage": 0.64
+        },
+        "alpha": {
+          "status": "ok",
+          "verts": 277,
+          "tris": 1148,
+          "mean_mm": 0.41902957576079186,
+          "max_mm": 5.512555587901126,
+          "coverage": 0.9025
+        },
+        "hoppe": {
+          "status": "ok",
+          "verts": 26173,
+          "tris": 51383,
+          "mean_mm": 0.3497264019117455,
+          "max_mm": 3.565599398309204,
+          "coverage": 0.9375
+        },
+        "flat": {
+          "status": "ok",
+          "verts": 278,
+          "tris": 526,
+          "mean_mm": 49.82996077439113,
+          "max_mm": 83.50293129379357,
+          "coverage": 0.0
+        }
+      },
+      "xy": {
+        "hull": {
+          "status": "degenerate (coplanar points)"
+        },
+        "alpha": {
+          "status": "degenerate (coplanar points)"
+        },
+        "hoppe": {
+          "status": "ok",
+          "verts": 6392,
+          "tris": 12462,
+          "mean_mm": 49.82929972587138,
+          "max_mm": 83.50293129379357,
+          "coverage": 0.0
+        },
+        "flat": {
+          "status": "ok",
+          "verts": 278,
+          "tris": 526,
+          "mean_mm": 49.82996077439113,
+          "max_mm": 83.50293129379357,
+          "coverage": 0.0
+        }
+      }
+    }
+  ]
+}

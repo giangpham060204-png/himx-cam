@@ -8,6 +8,7 @@ numbers and the same meshes.
 |---|---|---|
 | `mock/` | procedural mock liver (`liver.py`) | 52 |
 | `real-liver/` | BodyParts3D 4.0 liver, seven Couinaud segments merged | 83 |
+| `sweep/` | the same liver at 70 / 174 / 278 markers, `xyz` vs `xy` | 70–278 |
 
 ## Files in each folder
 
@@ -53,3 +54,19 @@ edge close by.
 
 The posed ground-truth mesh (`out/real-liver.vtp`, ~4 MB) is not copied here;
 `mesh_prep.py` regenerates it from `assets/liver-bodyparts3d.obj`.
+
+## Marker-count sweep (`sweep/`)
+
+`sweep.py` with the sets in `sweep/inputs/`. Same 400 truth points in every
+row; `xyz` uses the true 3D markers, `xy` uses the plane position with
+`z = 0`.
+
+| markers | mode | hull | alpha | hoppe | flat |
+|---|---|---|---|---|---|
+| 70 (<100) | xyz | 2.69 / 48% | 1.69 / 57% | 1.16 / 57% | 49.85 / 0% |
+| 174 (>100) | xyz | 2.59 / 56% | 0.77 / 81% | 0.48 / 86% | 49.83 / 0% |
+| 278 (>200) | xyz | 2.54 / 64% | 0.42 / 90% | 0.35 / 94% | 49.83 / 0% |
+| any | xy | degenerate | degenerate | 49.83 / 0% | 49.83 / 0% |
+
+See `error-vs-count.png` for the plot, `summary.json` / `summary.md` for the
+raw numbers.

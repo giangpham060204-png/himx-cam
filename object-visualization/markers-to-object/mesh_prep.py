@@ -165,10 +165,11 @@ def main():
         raise SystemExit("too few markers on the visible surface")
 
     flat = height[valid]
+    sample_rng = np.random.default_rng(9)
     samples = []
     while len(samples) < args.samples:
-        column = rng.integers(0, len(xs))
-        row = rng.integers(0, len(ys))
+        column = sample_rng.integers(0, len(xs))
+        row = sample_rng.integers(0, len(ys))
         z = height[row, column]
         if not math.isnan(z):
             samples.append((float(xs[column]), float(ys[row]), float(z)))
