@@ -42,7 +42,9 @@ def crop_white(image, margin=8):
     bottom = min(int(rows[-1]) + margin, image.shape[0])
     left = max(int(columns[0]) - margin, 0)
     right = min(int(columns[-1]) + margin, image.shape[1])
-    return image[top:bottom, left:right]
+    # A contiguous copy: the PDF backend mis-tiles a strided slice when it
+    # resamples the image at 300 dpi.
+    return np.ascontiguousarray(image[top:bottom, left:right])
 
 
 def text(figure, x, y, body, size=9.4, width=100, colour=INK, **kwargs):

@@ -80,7 +80,6 @@ def capture(window, path):
     window.Render()
     grabber = vtk.vtkWindowToImageFilter()
     grabber.SetInput(window)
-    grabber.SetScale(2)
     grabber.ReadFrontBufferOff()
     grabber.Update()
     writer = vtk.vtkPNGWriter()
