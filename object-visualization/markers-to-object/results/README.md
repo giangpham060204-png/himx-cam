@@ -4,6 +4,12 @@ Two runs, both produced on 2026-11-30 from the code at this commit. They are
 deterministic: running `run_demo.sh` or `run_real.sh` again gives the same
 numbers and the same meshes.
 
+## PDF summary
+
+`marker-to-object.pdf` — three pages: the marker-count grid, the four methods
+with their limitations, and the results table with the sweep plot and the
+limitation list. Regenerate with `.venv/bin/python make_pdf.py`.
+
 ## One-page summary
 
 `summary.png` is the picture to send: input scene, ground truth, the four
