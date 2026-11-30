@@ -76,3 +76,14 @@ row; `xyz` uses the true 3D markers, `xy` uses the plane position with
 
 See `error-vs-count.png` for the plot, `summary.json` / `summary.md` for the
 raw numbers.
+
+## Marker grid (`sweep/markers-grid.png`)
+
+The same liver sampled with 70, 174 and 278 markers, in `(x, y)` (z = 0) and
+`(x, y, z)`, coloured by height. Each cell also shows the surface that input
+supports: `flat` in the plane column, `alpha` in the 3D column. The left
+column is the answer to "one camera": no height, so every method collapses to
+about 49.8 mm mean and 0% coverage.
+
+The six individual Slicer views are in `sweep/views/` (alpha or flat surface
+plus the markers).

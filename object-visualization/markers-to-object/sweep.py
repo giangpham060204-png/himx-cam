@@ -51,7 +51,7 @@ def parse_args():
     return parser.parse_args(argv)
 
 
-def measure(points, samples):
+def measure(points, samples, mesh_dir=None, stem=""):
     rows = {}
     for name, method in METHODS:
         try:
@@ -62,6 +62,9 @@ def measure(points, samples):
         if poly.GetNumberOfPolys() == 0:
             rows[name] = {"status": "degenerate (coplanar points)"}
             continue
+        if mesh_dir is not None:
+            mesh_dir.mkdir(parents=True, exist_ok=True)
+            rebuild.write_stl(poly, mesh_dir / f"{stem}-{name}.stl")
         mean, maximum, coverage = rebuild.distances(poly, samples)
         rows[name] = {
             "status": "ok",
@@ -79,6 +82,7 @@ def main():
     out_dir = pathlib.Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    mesh_dir = out_dir / "meshes"
     sets = []
     for entry in args.sets:
         label, path = entry.split(":", 1)
@@ -89,8 +93,10 @@ def main():
         sets.append({
             "label": label,
             "markers": int(len(markers)),
-            "xyz": measure(markers, samples),
-            "xy": measure(xy, samples),
+            "xyz": measure(markers, samples, mesh_dir,
+                            f"{len(markers)}-xyz"),
+            "xy": measure(xy, samples, mesh_dir,
+                          f"{len(markers)}-xy"),
         })
 
     summary = {
