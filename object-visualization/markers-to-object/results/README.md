@@ -4,6 +4,12 @@ Two runs, both produced on 2026-11-30 from the code at this commit. They are
 deterministic: running `run_demo.sh` or `run_real.sh` again gives the same
 numbers and the same meshes.
 
+## One-page summary
+
+`summary.png` is the picture to send: input scene, ground truth, the four
+surfaces with their numbers, the marker-count sweep and the table. Regenerate
+it with `.venv/bin/python make_summary_image.py` from the repo root.
+
 | Folder | Object | Markers |
 |---|---|---|
 | `mock/` | procedural mock liver (`liver.py`) | 52 |

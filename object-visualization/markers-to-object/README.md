@@ -114,6 +114,9 @@ Cells are `mean mm / coverage`. Two findings:
 The plot is `results/sweep/error-vs-count.png`; the raw numbers are
 `results/sweep/summary.json` and `summary.md`.
 
+`results/summary.png` puts the object, the four surfaces, the sweep and the
+numbers on one page — the picture to send.
+
 ## Running
 
 ```bash
