@@ -119,6 +119,7 @@ def main():
             model = slicer.util.loadModel(str(mesh_path))
             colour = (0.87, 0.52, 0.32) if mode == "xyz" else (0.55, 0.55, 0.55)
             model.GetDisplayNode().SetColor(*colour)
+            model.GetDisplayNode().SetLighting(mode == "xyz")
             model.GetDisplayNode().SetEdgeVisibility(mode == "xyz")
             model.GetDisplayNode().SetEdgeColor(0.25, 0.25, 0.25)
 
@@ -132,7 +133,7 @@ def main():
             renderer.ResetCamera()
             camera = view.cameraNode().GetCamera()
             camera.Azimuth(25.0)
-            camera.Elevation(28.0)
+            camera.Elevation(80.0 if mode == "xy" else 28.0)
             renderer.ResetCameraClippingRange()
             window.Render()
             hide_decorations(renderer)

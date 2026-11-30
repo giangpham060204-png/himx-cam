@@ -77,6 +77,15 @@ row; `xyz` uses the true 3D markers, `xy` uses the plane position with
 See `error-vs-count.png` for the plot, `summary.json` / `summary.md` for the
 raw numbers.
 
+## Slicer-style grid (`sweep/sweep-montage.png`)
+
+The same layout as `slicer-3d.png`: the real liver on top, then one row per
+marker count (70 / 174 / 278) and one column per input mode. Each cell is a
+Slicer 3D view of the surface that input supports — `flat` in the `(x, y)`
+column, `alpha` in the `(x, y, z)` column — with the mean error and coverage
+under it. The `(x, y)` column is rendered near top-down so the plane and the
+markers are both visible.
+
 ## Marker grid (`sweep/markers-grid.png`)
 
 The same liver sampled with 70, 174 and 278 markers, in `(x, y)` (z = 0) and

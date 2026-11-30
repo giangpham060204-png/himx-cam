@@ -115,9 +115,10 @@ The plot is `results/sweep/error-vs-count.png`; the raw numbers are
 `results/sweep/summary.json` and `summary.md`.
 
 `results/summary.png` puts the object, the four surfaces, the sweep and the
-numbers on one page — the picture to send. `results/sweep/markers-grid.png`
-shows the marker clouds themselves: 70 / 174 / 278, with and without z, plus
-the surface each input supports.
+numbers on one page — the picture to send. `results/sweep/sweep-montage.png`
+is the same style for the count grid: real liver, then 70 / 174 / 278 rows
+and `(x, y)` / `(x, y, z)` columns. `results/sweep/markers-grid.png` shows the
+marker clouds themselves with height colour.
 
 ## Running
 
