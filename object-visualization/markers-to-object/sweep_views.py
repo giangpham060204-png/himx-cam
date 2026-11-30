@@ -117,6 +117,14 @@ def main():
                 continue
             slicer.mrmlScene.Clear()
             model = slicer.util.loadModel(str(mesh_path))
+            # Slicer reads STL as LPS and flips it; the marker spheres are in
+            # RAS. Undo the flip so the dots sit on the surface.
+            transform = slicer.mrmlScene.AddNewNodeByClass("vtkMRMLTransformNode")
+            matrix = vtk.vtkMatrix4x4()
+            matrix.SetElement(0, 0, -1.0)
+            matrix.SetElement(1, 1, -1.0)
+            transform.SetMatrixTransformToParent(matrix)
+            model.SetAndObserveTransformNodeID(transform.GetID())
             colour = (0.87, 0.52, 0.32) if mode == "xyz" else (0.55, 0.55, 0.55)
             model.GetDisplayNode().SetColor(*colour)
             model.GetDisplayNode().SetLighting(mode == "xyz")

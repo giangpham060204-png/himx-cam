@@ -77,6 +77,15 @@ row; `xyz` uses the true 3D markers, `xy` uses the plane position with
 See `error-vs-count.png` for the plot, `summary.json` / `summary.md` for the
 raw numbers.
 
+## Grid by marker count (`sweep/grid-by-count.png`)
+
+The same layout as `slicer-3d.png`, with one row per marker count: `real`
+then `hull`, `alpha`, `hoppe`, `flat`, each a Slicer 3D view with its mean and
+max under it. Rows: 70, 174, 278 markers. The markers are drawn as spheres on
+each surface, so a row shows both the density and what each method does with
+it. In the `flat` column the spheres float at their true heights above the
+plane — that is the missing z, drawn.
+
 ## Slicer-style grid (`sweep/sweep-montage.png`)
 
 The same layout as `slicer-3d.png`: the real liver on top, then one row per

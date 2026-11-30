@@ -117,7 +117,9 @@ The plot is `results/sweep/error-vs-count.png`; the raw numbers are
 `results/summary.png` puts the object, the four surfaces, the sweep and the
 numbers on one page — the picture to send. `results/sweep/sweep-montage.png`
 is the same style for the count grid: real liver, then 70 / 174 / 278 rows
-and `(x, y)` / `(x, y, z)` columns. `results/sweep/markers-grid.png` shows the
+and `(x, y)` / `(x, y, z)` columns. `results/sweep/grid-by-count.png` is the
+`slicer-3d.png` layout with one row per marker count: real, then the four
+methods, with the markers drawn on each surface. `results/sweep/markers-grid.png` shows the
 marker clouds themselves with height colour.
 
 ## Running
