@@ -35,14 +35,14 @@ def detect(image_path):
     image = cv2.imread(str(image_path), cv2.IMREAD_GRAYSCALE)
     if image is None:
         raise SystemExit(f"cannot read {image_path}")
-    _, binary = cv2.threshold(image, 170, 255, cv2.THRESH_BINARY)
+    _, binary = cv2.threshold(image, 140, 255, cv2.THRESH_BINARY)
     contours, _ = cv2.findContours(
         binary, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
     squares, circles = [], []
     for contour in contours:
         area = cv2.contourArea(contour)
-        if area < 5.0:
+        if area < 1.5:
             continue
         moments = cv2.moments(contour)
         if moments["m00"] == 0.0:
@@ -82,6 +82,10 @@ def main():
         raise SystemExit(f"expected four plate squares, found {len(squares)}")
     if not circles:
         raise SystemExit("no round markers found")
+    expected = len(truth["object"])
+    if len(circles) != expected:
+        print(f"warning: {expected} markers in the scene, {len(circles)} "
+              f"detected (dots may have merged)")
 
     plate_pixels = plate_order(squares)
     plate_mm = [tuple(point) for point in truth["plate_mm"]]

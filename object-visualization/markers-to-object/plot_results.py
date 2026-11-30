@@ -49,10 +49,10 @@ def main():
             triangles, facecolor=COLOURS[name], edgecolor="none", alpha=0.65))
         axis.scatter(points[:, 0], points[:, 1], points[:, 2],
                      s=5, c="black", depthshade=False)
-        axis.set_xlim(-45, 45)
-        axis.set_ylim(-45, 45)
-        axis.set_zlim(-2, 30)
-        axis.set_box_aspect((1, 1, 0.4))
+        axis.set_xlim(-65, 60)
+        axis.set_ylim(-45, 40)
+        axis.set_zlim(-6, 38)
+        axis.set_box_aspect((1.25, 0.85, 0.4))
         axis.set_xlabel("x (mm)", fontsize=7)
         axis.set_ylabel("y (mm)", fontsize=7)
         axis.set_zlabel("z (mm)", fontsize=7)
@@ -67,7 +67,8 @@ def main():
         axis.view_init(elev=22, azim=-60)
 
     figure.suptitle(
-        "Markers to object: the same 61 markers, four surfaces\n"
+        f"Markers to object: the same {metrics['markers']} markers on a "
+        "mock liver, four surfaces\n"
         f"single-view (x, y) error: "
         f"{metrics['single_view_mm']['mean']:.2f} mm mean / "
         f"{metrics['single_view_mm']['max']:.2f} mm max",
@@ -77,6 +78,61 @@ def main():
     path = OUT / "comparison.png"
     figure.savefig(path, dpi=150)
     print(f"comparison: {path}")
+
+    slicer_montage(metrics)
+
+
+def _crop_white(image, margin=20):
+    """Trim the empty background so each panel fills its tile."""
+    grey = image[..., :3].mean(axis=2)
+    mask = grey < 0.94
+    if not mask.any():
+        return image
+    rows = np.where(mask.any(axis=1))[0]
+    columns = np.where(mask.any(axis=0))[0]
+    top = max(int(rows[0]) - margin, 0)
+    bottom = min(int(rows[-1]) + margin, image.shape[0])
+    left = max(int(columns[0]) - margin, 0)
+    right = min(int(columns[-1]) + margin, image.shape[1])
+    return image[top:bottom, left:right]
+
+
+def slicer_montage(metrics):
+    """2 x 2 of the real Slicer 3D views, with each surface's error."""
+    images = {}
+    for name in ORDER:
+        path = OUT / f"view-{name}.png"
+        if not path.exists():
+            raise SystemExit(f"missing {path}; run rebuild.py first")
+        images[name] = _crop_white(plt.imread(path))
+
+    height = max(image.shape[0] for image in images.values())
+    width = max(image.shape[1] for image in images.values())
+    figure, axes = plt.subplots(2, 2, figsize=(12, 8))
+    for axis, name in zip(axes.flat, ORDER):
+        image = images[name]
+        canvas = np.ones((height, width, image.shape[2]))
+        top = (height - image.shape[0]) // 2
+        left = (width - image.shape[1]) // 2
+        canvas[top:top + image.shape[0], left:left + image.shape[1]] = image
+        axis.imshow(canvas)
+        axis.axis("off")
+        info = metrics["methods"][name]
+        axis.set_title(f"{name} — {info['mean_mm']:.2f} mm mean, "
+                       f"{info['max_mm']:.2f} mm max", fontsize=11)
+
+    figure.suptitle(
+        f"Slicer 3D view: the same {metrics['markers']} markers on a mock "
+        "liver, four surfaces\n"
+        f"single-view (x, y) error: "
+        f"{metrics['single_view_mm']['mean']:.2f} mm mean / "
+        f"{metrics['single_view_mm']['max']:.2f} mm max",
+        fontsize=12,
+    )
+    figure.tight_layout(rect=(0, 0, 1, 0.92))
+    path = OUT / "slicer-3d.png"
+    figure.savefig(path, dpi=150)
+    print(f"slicer montage: {path}")
 
 
 if __name__ == "__main__":

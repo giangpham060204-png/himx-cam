@@ -10,20 +10,33 @@ Inputs come from ``out/measured.json``. Two point sets are used:
 * the single-view plate ``(x, y)`` at ``z = 0``, which is what one camera
   actually supports.
 
-Every method writes an STL and the summary compares them against the true
-points, so the numbers in the table mean the same thing for each method.
+Every method writes an STL, the summary compares them against the true liver
+surface, and a Slicer 3D view of all four is saved for the client.
 """
 
 from __future__ import annotations
 
 import json
 import pathlib
+import sys
 
 import numpy as np
 import vtk
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE / "out"
+sys.path.insert(0, str(HERE))
+
+import liver  # noqa: E402
+
+COLOURS = {
+    "hull": (0.30, 0.45, 0.69),
+    "alpha": (0.87, 0.52, 0.32),
+    "hoppe": (0.33, 0.66, 0.41),
+    "flat": (0.55, 0.55, 0.55),
+}
+ORDER = ("hull", "alpha", "hoppe", "flat")
+SPACING_MM = 135.0
 
 
 def cloud(points):
@@ -82,7 +95,17 @@ def hoppe(points):
     cubes.SetInputConnection(reconstruct.GetOutputPort())
     cubes.SetValue(0, 0.0)
     cubes.Update()
-    return cubes.GetOutput()
+    # Hoppe's field is noisy between sparse points; a light sinc smooth takes
+    # the staircase off without moving the surface more than a fraction of a
+    # millimetre.
+    smooth = vtk.vtkWindowedSincPolyDataFilter()
+    smooth.SetInputData(cubes.GetOutput())
+    smooth.SetNumberOfIterations(15)
+    smooth.SetPassBand(0.1)
+    smooth.BoundarySmoothingOn()
+    smooth.NonManifoldSmoothingOn()
+    smooth.Update()
+    return smooth.GetOutput()
 
 
 def flat(points_xy):
@@ -101,22 +124,6 @@ def write_stl(poly, path):
     writer.Write()
 
 
-def dome_samples(count=400, seed=11):
-    """Points on the analytic dome, away from the marker rings.
-
-    The markers only prove that the surface passes through the markers. The
-    honest question is how far the surface is from the object *between* them,
-    so the samples come from the known dome, not from the marker list.
-    """
-    rng = np.random.default_rng(seed)
-    radius, height = 35.0, 25.0
-    fractions = rng.uniform(0.0, 1.0, count)
-    angles = rng.uniform(0.0, 2.0 * np.pi, count)
-    radii = radius * fractions
-    z = height * np.sqrt(np.maximum(0.0, 1.0 - (radii / radius) ** 2))
-    return np.stack([radii * np.cos(angles), radii * np.sin(angles), z], axis=1)
-
-
 def distances(poly, samples):
     probe = vtk.vtkImplicitPolyDataDistance()
     probe.SetInput(poly)
@@ -124,11 +131,84 @@ def distances(poly, samples):
     return float(np.mean(values)), float(np.max(values))
 
 
-METHODS = {
-    "hull": hull,
-    "alpha": alpha,
-    "hoppe": hoppe,
-}
+def _hide_decorations(renderer):
+    """Hide the orientation cube and its letters, keep the model actors."""
+    props = renderer.GetViewProps()
+    props.InitTraversal()
+    for _ in range(props.GetNumberOfItems()):
+        prop = props.GetNextProp()
+        if not prop.GetVisibility():
+            continue
+        if prop.IsA("vtkFollower") or prop.IsA("vtkCornerAnnotation"):
+            prop.VisibilityOff()
+            continue
+        try:
+            colour = tuple(round(value, 2) for value in prop.GetProperty().GetColor())
+        except AttributeError:
+            continue
+        if colour == (1.0, 0.0, 1.0):
+            prop.VisibilityOff()
+
+
+def _capture(window, path):
+    renderer = window.GetRenderers().GetFirstRenderer()
+    renderer.SetBackground(0.97, 0.97, 0.97)
+    renderer.SetBackground2(0.97, 0.97, 0.97)
+    renderer.SetGradientBackground(False)
+    window.Render()
+    grabber = vtk.vtkWindowToImageFilter()
+    grabber.SetInput(window)
+    grabber.ReadFrontBufferOff()
+    grabber.Update()
+    writer = vtk.vtkPNGWriter()
+    writer.SetFileName(str(path))
+    writer.SetInputConnection(grabber.GetOutputPort())
+    writer.Write()
+
+
+def slicer_views():
+    """One Slicer 3D view per surface, saved for the montage."""
+    import slicer  # noqa: PLC0415 - only exists inside Slicer
+
+    layout = slicer.app.layoutManager()
+    layout.setLayout(slicer.vtkMRMLLayoutNode.SlicerLayoutOneUp3DView)
+    view = layout.threeDWidget(0).threeDView()
+    view.setGradientBackground(False)
+    view_node = view.mrmlViewNode()
+    view_node.SetBackgroundColor(0.97, 0.97, 0.97)
+    view_node.SetBackgroundColor2(0.97, 0.97, 0.97)
+
+    window = view.renderWindow()
+    renderer = window.GetRenderers().GetFirstRenderer()
+    renderer.SetBackground(0.97, 0.97, 0.97)
+    renderer.SetBackground2(0.97, 0.97, 0.97)
+    renderer.SetGradientBackground(False)
+    paths = []
+    for name in ORDER:
+        slicer.mrmlScene.Clear()
+        model = slicer.util.loadModel(str(OUT / f"{name}.stl"))
+        model.SetName(name)
+        display = model.GetDisplayNode()
+        display.SetColor(*COLOURS[name])
+        display.SetEdgeVisibility(True)
+        display.SetEdgeColor(0.25, 0.25, 0.25)
+        display.SetLighting(True)
+
+        window.Render()
+        _hide_decorations(renderer)
+        renderer.ResetCamera()
+        camera = view.cameraNode().GetCamera()
+        camera.Azimuth(25.0)
+        camera.Elevation(28.0)
+        camera.Dolly(1.1)
+        renderer.ResetCameraClippingRange()
+        window.Render()
+        _hide_decorations(renderer)
+
+        path = OUT / f"view-{name}.png"
+        _capture(window, path)
+        paths.append(path)
+    return paths
 
 
 def main():
@@ -144,27 +224,25 @@ def main():
     if len(truth) < 4:
         raise SystemExit("not enough markers with a known 3D position")
 
-    lateral = np.linalg.norm(
-        plate_xy[:len(truth)] - truth[:, :2], axis=1) if len(plate_xy) == len(truth) else None
+    lateral = np.linalg.norm(plate_xy - truth[:, :2], axis=1)
 
     lines = [
         "markers-to-object: reconstruction summary",
+        "object: mock liver (two lobes, a notch, a fissure)",
         f"markers: {len(truth)} with a true position",
         f"plate homography residual: "
         f"{measured['plate_residual_mm']['mean']:.3f} mm mean, "
         f"{measured['plate_residual_mm']['max']:.3f} mm max",
+        f"single-view (x, y) error: {lateral.mean():.2f} mm mean, "
+        f"{lateral.max():.2f} mm max",
+        "",
+        f"{'method':<8}{'verts':>8}{'tris':>8}{'mean|d|':>10}{'max|d|':>10}",
+        "-" * 44,
     ]
-    if lateral is not None:
-        lines.append(f"single-view (x, y) error: {lateral.mean():.2f} mm mean, "
-                     f"{lateral.max():.2f} mm max")
-    lines.append("")
-    lines.append(f"{'method':<8}{'verts':>8}{'tris':>8}"
-                 f"{'mean|d|':>10}{'max|d|':>10}")
-    lines.append("-" * 44)
 
-    samples = dome_samples()
+    samples = liver.surface_samples()
     metrics = {}
-    for name, method in METHODS.items():
+    for name, method in (("hull", hull), ("alpha", alpha), ("hoppe", hoppe)):
         poly = method(truth)
         write_stl(poly, OUT / f"{name}.stl")
         mean, maximum = distances(poly, samples)
@@ -184,16 +262,17 @@ def main():
                  f"{sheet.GetNumberOfPolys():>8}{mean:>10.2f}{maximum:>10.2f}")
 
     (OUT / "metrics.json").write_text(json.dumps({
+        "object": "mock liver",
         "markers": int(len(truth)),
         "plate_residual_mm": measured["plate_residual_mm"],
-        "single_view_mm": None if lateral is None else {
-            "mean": float(lateral.mean()), "max": float(lateral.max())},
+        "single_view_mm": {"mean": float(lateral.mean()),
+                           "max": float(lateral.max())},
         "methods": metrics,
     }, indent=2), encoding="utf-8")
 
     lines.extend([
         "",
-        "mean|d| and max|d| are the distance from 400 points on the true dome",
+        "mean|d| and max|d| are the distance from 400 points on the true liver",
         "surface to the mesh, in millimetres. Lower is better. The markers",
         "themselves are not used as samples: a mesh that passes through them",
         "says nothing about the surface between them.",
@@ -201,10 +280,12 @@ def main():
         "flat is what one camera view supports: the plate plane, with the",
         "markers' heights still unknown.",
     ])
-
     summary = "\n".join(lines) + "\n"
     (OUT / "summary.txt").write_text(summary, encoding="utf-8")
     print(summary)
+
+    paths = slicer_views()
+    print("slicer views: " + ", ".join(str(path) for path in paths))
 
 
 if __name__ == "__main__":
