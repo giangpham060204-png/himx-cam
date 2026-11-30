@@ -4,8 +4,8 @@ Run from the repo root with the project venv:
 
     .venv/bin/python object-visualization/markers-to-object/make_pdf.py
 
-Writes ``results/marker-to-object.pdf``. Three A4 pages: the count grid, the
-four methods, and the results with the limitations.
+Writes ``results/marker-to-object.pdf``. Four pages: the count grid, the
+four methods, prior approaches, and the results with the limitations.
 """
 
 from __future__ import annotations
@@ -76,7 +76,7 @@ def page_grid(pdf):
          "is what each method builds from them. In the flat column the "
          "spheres float at their true heights above the plane.",
          size=8.6, colour=GREY, width=150)
-    pdf.savefig(figure)
+    pdf.savefig(figure, dpi=300)
     plt.close(figure)
 
 
@@ -119,7 +119,86 @@ def page_methods(pdf):
         lines = text(figure, 0.075, y, body, size=10.2, width=92)
         y -= 0.0205 * lines + 0.045
 
-    pdf.savefig(figure)
+    pdf.savefig(figure, dpi=300)
+    plt.close(figure)
+
+
+def page_prior(pdf):
+    figure = plt.figure(figsize=PAGE)
+    figure.text(0.075, 0.94, "Prior approaches", fontsize=16,
+                fontweight="bold", color=INK, va="top")
+    text(figure, 0.075, 0.898,
+         "Methods that already acquire or reconstruct a soft-tissue surface in "
+         "surgery, with the accuracy each reports and the limitation that "
+         "keeps it out of routine use.", size=9.4, width=105)
+
+    rows = [
+        ("CMM / CNC\ntouch probe",
+         "Point-by-point contact on a\nrigid part",
+         "sub-mm",
+         "Rigid parts only; no soft\ntissue"),
+        ("Tracked pointer",
+         "Hand-held pointer with an\noptical tracker",
+         "3.5–4.4 mm surface error\n(liver, kidney)",
+         "Tissue indentation;\noperator-dependent"),
+        ("da Vinci touch",
+         "Instrument tip traces the\norgan; calibrated kinematics",
+         "3.7 mm RMS target error\n(kidney)",
+         "Needs a preoperative\nmodel; deformation"),
+        ("Laser scan /\nconoprobe",
+         "Projected light or a non-\ncontact distance sensor",
+         "1.5–3.3 mm surface error",
+         "Line of sight; cost; still\nneeds a model"),
+        ("Stereo endoscopy",
+         "Two views, dense matching",
+         "Millimetre on textured\ntissue",
+         "Fails on homogeneous,\nwet, bloody surfaces"),
+        ("Structured light",
+         "Projected pattern and a\ncamera",
+         "Dense; robust to\nfeatureless surfaces",
+         "Projector and baseline;\nminiaturisation"),
+        ("Shape model /\ntemplate",
+         "Fit a population model to\nsparse landmarks",
+         "~2 mm with 12 landmarks;\n~5 mm at a tumour",
+         "Needs a shape model;\ngeneric-template bias"),
+        ("Visual hull",
+         "Many silhouettes around\nthe object",
+         "1–2% of the bounding box",
+         "Concavities lost; clean\nsegmentation"),
+    ]
+    table = figure.add_axes((0.04, 0.30, 0.92, 0.54))
+    table.axis("off")
+    grid = table.table(
+        cellText=rows,
+        colLabels=("Approach", "What it does", "Reported accuracy",
+                   "Limitation in surgery"),
+        colWidths=(0.19, 0.27, 0.22, 0.32),
+        cellLoc="left", loc="center")
+    grid.auto_set_font_size(False)
+    grid.set_fontsize(7.8)
+    for (row, column), cell in grid.get_celld().items():
+        cell.set_edgecolor("#d0d0d0")
+        cell.set_height(0.105)
+        cell.PAD = 0.04
+        if row == 0:
+            cell.set_text_props(fontweight="bold")
+            cell.set_facecolor("#f2f2f2")
+
+    text(figure, 0.075, 0.255,
+         "Surface and target errors as published; none were measured in this "
+         "work. Sources: tracked pointer, laser scanner and conoprobe "
+         "comparison (2012); da Vinci touch-based registration (2020); "
+         "in-vivo liver series (2024); sparse shape-model fitting (2016); "
+         "eye-in-hand visual hull (2009).", size=7.6, colour=GREY, width=130)
+
+    text(figure, 0.075, 0.170,
+         "Every approach that reaches millimetre accuracy needs a "
+         "preoperative model, a second viewpoint, or contact. None of them "
+         "works from one camera and a sparse marker set alone. This work "
+         "isolates the reconstruction step: it takes the 3D markers as given "
+         "and measures what each method does with them.", size=9.4, width=105)
+
+    pdf.savefig(figure, dpi=300)
     plt.close(figure)
 
 
@@ -176,7 +255,7 @@ def page_results(pdf):
     for bullet in bullets:
         lines = text(figure, 0.075, y, "•  " + bullet, size=9.2, width=104)
         y -= 0.0195 * lines + 0.012
-    pdf.savefig(figure)
+    pdf.savefig(figure, dpi=300)
     plt.close(figure)
 
 
@@ -188,6 +267,7 @@ def main():
     with PdfPages(OUT, metadata=metadata) as pdf:
         page_grid(pdf)
         page_methods(pdf)
+        page_prior(pdf)
         page_results(pdf)
     print(f"pdf: {OUT}")
 

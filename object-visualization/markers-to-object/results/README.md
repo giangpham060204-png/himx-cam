@@ -6,9 +6,9 @@ numbers and the same meshes.
 
 ## PDF summary
 
-`marker-to-object.pdf` — three pages: the marker-count grid, the four methods
-with their limitations, and the results table with the sweep plot and the
-limitation list. Regenerate with `.venv/bin/python make_pdf.py`.
+`marker-to-object.pdf` — four pages: the marker-count grid, the four methods
+with their limitations, prior approaches in surgery, and the results table
+with the sweep plot and the limitation list. Images are embedded at 300 dpi. Regenerate with `.venv/bin/python make_pdf.py`.
 
 ## One-page summary
 

@@ -55,7 +55,7 @@ def main():
                     "(xyz mode, 400 truth points)")
     figure.tight_layout(rect=(0, 0, 1, 0.93))
     path = OUT / "error-vs-count.png"
-    figure.savefig(path, dpi=150)
+    figure.savefig(path, dpi=250)
     print(f"sweep plot: {path}")
 
 

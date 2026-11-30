@@ -95,7 +95,7 @@ def main():
     )
     figure.tight_layout(rect=(0.03, 0, 1, 0.93))
     path = SWEEP / "grid-by-count.png"
-    figure.savefig(path, dpi=150)
+    figure.savefig(path, dpi=250)
     print(f"grid by count: {path}")
 
 
