@@ -88,6 +88,81 @@ Vì sao **flat**: để có mốc. Không có nó, người xem dễ tưởng hu
 là "gần đúng"; có nó thì thấy rõ một view đơn thuần sai bằng đúng chiều cao
 vật thể.
 
+## 4b. Chi tiết bốn thuật toán
+
+### `flat` — Delaunay 2D trên mặt phẳng plate
+
+Lấy `(x, y)` của mọi marker, gán `z = 0`, rồi nối tam giác bằng
+`vtkDelaunay2D`. Tiêu chí Delaunay: mỗi tam giác có **đường tròn ngoại tiếp
+không chứa điểm nào khác**. Đây không phải "dựng hình" — nó chỉ là cách nối
+các điểm trên một mặt phẳng.
+
+Vì sao có: đây là **đúng cái một view đo được**. Không thêm giả định nào.
+Sai số của nó bằng đúng chiều cao vật, nên nó là mốc để so.
+
+### `hull` — Delaunay 3D, alpha = 0
+
+`vtkDelaunay3D` chia không gian thành **tứ diện** sao cho mặt cầu ngoại tiếp
+mỗi tứ diện không chứa điểm nào khác. Với `alpha = 0`, giữ tất cả tứ diện;
+biên của khối tứ diện chính là **bao lồi** của điểm.
+
+`vtkDataSetSurfaceFilter` chỉ giữ các mặt tam giác nằm trên biên (mặt chỉ
+thuộc một tứ diện). Vì thế số đỉnh ít hơn số marker: điểm nằm *bên trong*
+bao lồi không còn trên bề mặt.
+
+Vì sao lõm biến mất: một tập lồi chứa hai bờ của notch thì buộc phải chứa
+đoạn thẳng nối chúng. Hull bắc cầu qua notch, đúng chỗ sai số max 8.6 mm.
+
+```
+thật:   \__/        hull:  \____/
+```
+
+### `alpha` — Delaunay 3D với bán kính alpha
+
+Cùng phép chia tứ diện, nhưng **chỉ giữ tứ diện có bán kính mặt cầu ngoại
+tiếp ≤ alpha**. Đây là định nghĩa alpha-shape của Edelsbrunner: tưởng tượng
+lăn một quả cầu bán kính alpha qua các điểm; chỗ nào cầu không lọt vào thì
+không có mặt.
+
+Trong demo, `alpha = 2.5 × khoảng cách trung bình giữa các marker`
+(7.64 mm × 2.5 ≈ **19.1 mm**). Notch rộng hơn 19 mm, nên tứ diện bắc qua
+notch bị loại — notch được giữ. Nhưng ở mép, điểm thưa, các tứ diện lớn cũng
+bị loại, để lại **lỗ và mép lởm chởm**. Vì vậy mean thấp (1.13) mà max cao
+(13.64): điểm thật gần một lỗ sẽ đo tới mép lỗ.
+
+Alpha nhỏ quá → mặt vụn; lớn quá → thành hull. Một tham số, hai kiểu sai.
+
+### `hoppe` — mặt ẩn từ điểm rời
+
+`vtkSurfaceReconstructionFilter` (Hoppe):
+
+1. Với mỗi điểm, lấy 20 điểm gần nhất (mặc định của VTK).
+2. Fit một mặt phẳng tiếp xúc bằng PCA → **pháp tuyến**.
+3. Dựng **trường khoảng cách có dấu** trên lưới đều (sample spacing
+   2.55 mm trong demo).
+4. Cắt trường đó tại 0 bằng `vtkMarchingCubes` → tam giác.
+
+Marching cubes đi qua từng ô 8 đỉnh của lưới, tìm chỗ giá trị đổi dấu, nội
+suy tuyến tính để đặt đỉnh tam giác.
+
+Sau đó `vtkWindowedSincPolyDataFilter` chạy 15 vòng, passband 0.1 để làm
+phẳng bậc thang của lưới — "relax" chứ không phải làm mượt kiểu blur; nó
+không kéo mặt đi quá một phần mm.
+
+Vì sao nó đóng đáy: trường khoảng cách có giá trị ở **mọi nơi**, nên mặt 0
+là một mặt kín bao quanh đám điểm, kể cả phía dưới không ai đo. Vì sao nó gấp
+nếp: ở chỗ điểm thưa, các pháp tuyến ước lượng mâu thuẫn nhau, trường có
+cực trị cục bộ → gợn.
+
+`hoppe` cho mặt mượt nhất và mean thấp nhất, nhưng đó là vì nó **bịa** ở
+những chỗ không có dữ liệu. Mean thấp không chứng minh shape đúng.
+
+### Vì sao không có Poisson
+
+Poisson reconstruction (Open3D/MeshLab) cho mặt đẹp hơn, nhưng không có
+trong VTK của Slicer và phải cài thêm. `hoppe` là phương pháp dựng mặt ẩn
+có sẵn, cùng ý tưởng: ước lượng pháp tuyến rồi lấy mức 0.
+
 ## 5. Từng con số
 
 - **plate homography residual** — map 4 ô vuông plate sang mm rồi so ngược
