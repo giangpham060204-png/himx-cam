@@ -54,6 +54,9 @@ Slicer.
 `(x, y)` at `z = 0`. That is the surface a single camera view actually
 supports.
 
+A Vietnamese walk-through — what to open, what each number means, and why
+there are four methods — is in `HUONG-DAN.md`.
+
 ## Running
 
 ```bash
